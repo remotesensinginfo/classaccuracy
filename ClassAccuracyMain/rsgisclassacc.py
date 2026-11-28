@@ -22,12 +22,11 @@
 """
 
 import os.path
-from PyQt6.QtCore import QSettings, QTranslator, QVersionNumber, QCoreApplication, Qt, QObject, pyqtSignal 
-from PyQt6.QtGui import QIcon, QAction
-from PyQt6.QtWidgets import QDialog, QFormLayout
+from qgis.PyQt.QtCore import QSettings, QTranslator, QCoreApplication
+from qgis.PyQt.QtGui import QIcon, QAction
 
 # Initialize Qt resources from file resources.py
-from . import resources_rc
+from . import resources_rc  # pylint: disable=unused-import
 # Import the code for the dialog
 from .rsgisclassacc_dialog import ClassAccuracyMainDialog
 
@@ -48,26 +47,31 @@ class ClassAccuracyMain:
         # initialize plugin directory
         self.plugin_dir = os.path.dirname(__file__)
         # initialize locale
-        locale = QSettings().value('locale/userLocale')[0:2]
+        self.translator = None
+        locale_val = QSettings().value('locale/userLocale', 'en')
+        locale = str(locale_val)[:2] if locale_val else 'en'
         locale_path = os.path.join(
             self.plugin_dir,
             'i18n',
             'ClassAccuracyMain_{}.qm'.format(locale))
 
         if os.path.exists(locale_path):
-            self.translator = QTranslator()
-            self.translator.load(locale_path)
-            QCoreApplication.installTranslator(self.translator)
+            translator = QTranslator()
+            if translator.load(locale_path):
+                self.translator = translator
+                QCoreApplication.installTranslator(self.translator)
 
         # Create the dialog (after translation) and keep reference
-        self.dlg = ClassAccuracyMainDialog()
+        parent_win = self.iface.mainWindow() if self.iface is not None else None
+        self.dlg = ClassAccuracyMainDialog(parent=parent_win, iface=self.iface)
 
         # Declare instance attributes
         self.actions = []
         self.menu = self.tr('&ClassAccuracy')
         # Setup toolbar - if needed.
         self.toolbar = self.iface.addToolBar('ClassAccuracyMain')
-        self.toolbar.setObjectName('ClassAccuracyMain')
+        if self.toolbar is not None:
+            self.toolbar.setObjectName('ClassAccuracyMain')
 
     # noinspection PyMethodMayBeStatic
     def tr(self, message):
@@ -126,7 +130,7 @@ class ClassAccuracyMain:
         if whats_this is not None:
             action.setWhatsThis(whats_this)
 
-        if add_to_toolbar:
+        if add_to_toolbar and self.toolbar is not None:
             self.toolbar.addAction(action)
 
         if add_to_menu:
@@ -149,17 +153,35 @@ class ClassAccuracyMain:
 
     def unload(self):
         """Removes the plugin menu item and icon from QGIS GUI."""
+        if self.dlg is not None:
+            self.dlg.finishProcessing()
+            self.dlg.close()
+
         for action in self.actions:
             self.iface.removePluginMenu(
-                self.tr('&ClassAccuracy'),
+                self.menu,
                 action)
             self.iface.removeToolBarIcon(action)
+        self.actions.clear()
+
+        if self.translator is not None:
+            QCoreApplication.removeTranslator(self.translator)
+            self.translator = None
+
         # remove the toolbar
-        del self.toolbar
+        if self.toolbar is not None:
+            main_win = self.iface.mainWindow() if self.iface is not None else None
+            if main_win is not None and hasattr(main_win, 'removeToolBar'):
+                main_win.removeToolBar(self.toolbar)
+            self.toolbar.deleteLater()
+            self.toolbar = None
 
     def run(self):
         """Run method that performs all the real work"""
-        # show the dialog
-        self.dlg.populateLayers()
+        if not self.dlg.started:
+            self.dlg.populateLayers()
         self.dlg.show()
+        self.dlg.raise_()
+        self.dlg.activateWindow()
+
 

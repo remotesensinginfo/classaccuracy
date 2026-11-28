@@ -7,40 +7,35 @@
      (at your option) any later version.
 
 """
-from __future__ import absolute_import
-from .utilities import get_qgis_app
-
-__author__ = 'ismailsunni@yahoo.co.id'
-__date__ = '12/10/2011'
-__copyright__ = ('Copyright 2012, Australia Indonesia Facility for '
-                 'Disaster Reduction')
-import unittest
 import os
+import unittest
 
-from qgis.PyQt.QtCore import QCoreApplication, QTranslator
+try:
+    from qgis.PyQt.QtCore import QCoreApplication, QTranslator
+    from .utilities import get_qgis_app
+    HAS_QGIS = get_qgis_app()[0] is not None
+except ImportError:
+    HAS_QGIS = False
 
-QGIS_APP = get_qgis_app()
 
-
+@unittest.skipUnless(HAS_QGIS, "QGIS environment is not available")
 class SafeTranslationsTest(unittest.TestCase):
     """Test translations work."""
 
     def setUp(self):
         """Runs before each test."""
-        if 'LANG' in iter(os.environ.keys()):
-            os.environ.__delitem__('LANG')
+        os.environ.pop('LANG', None)
 
     def tearDown(self):
         """Runs after each test."""
-        if 'LANG' in iter(os.environ.keys()):
-            os.environ.__delitem__('LANG')
+        os.environ.pop('LANG', None)
 
     def test_qgis_translations(self):
         """Test that translations work."""
-        parent_path = os.path.join(__file__, os.path.pardir, os.path.pardir)
-        dir_path = os.path.abspath(parent_path)
-        file_path = os.path.join(
-            dir_path, 'i18n', 'af.qm')
+        dir_path = os.path.abspath(os.path.join(__file__, os.pardir, os.pardir))
+        file_path = os.path.join(dir_path, 'i18n', 'af.qm')
+        if not os.path.exists(file_path):
+            self.skipTest("Compiled translation file af.qm is not present")
         translator = QTranslator()
         translator.load(file_path)
         QCoreApplication.installTranslator(translator)
@@ -51,6 +46,4 @@ class SafeTranslationsTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    suite = unittest.makeSuite(SafeTranslationsTest)
-    runner = unittest.TextTestRunner(verbosity=2)
-    runner.run(suite)
+    unittest.main()

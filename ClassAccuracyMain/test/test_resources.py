@@ -14,31 +14,28 @@ __copyright__ = 'Copyright 2015, Pete Bunting'
 
 import unittest
 
-from qgis.PyQt.QtGui import QIcon
+try:
+    from qgis.PyQt.QtGui import QIcon
+    from .utilities import get_qgis_app
+    import resources_rc  # pylint: disable=unused-import
+    HAS_QGIS = get_qgis_app()[0] is not None
+except ImportError:
+    HAS_QGIS = False
 
 
-
-class ClassAccuracyMainDialogTest(unittest.TestCase):
-    """Test rerources work."""
-
-    def setUp(self):
-        """Runs before each test."""
-        pass
-
-    def tearDown(self):
-        """Runs after each test."""
-        pass
+@unittest.skipUnless(HAS_QGIS, "QGIS environment is not available")
+class ClassAccuracyMainResourcesTest(unittest.TestCase):
+    """Test resources work."""
 
     def test_icon_png(self):
-        """Test we can click OK."""
+        """Test we can load the plugin icon resource."""
         path = ':/plugins/ClassAccuracyMain/icon.png'
         icon = QIcon(path)
         self.assertFalse(icon.isNull())
 
+
 if __name__ == "__main__":
-    suite = unittest.makeSuite(ClassAccuracyMainResourcesTest)
-    runner = unittest.TextTestRunner(verbosity=2)
-    runner.run(suite)
+    unittest.main()
 
 
 

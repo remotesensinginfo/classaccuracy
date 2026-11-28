@@ -24,7 +24,7 @@ def get_qgis_app():
     """
 
     try:
-        from qgis.PyQt import QtGui, QtCore
+        from qgis.PyQt import QtCore, QtWidgets
         from qgis.core import QgsApplication
         from qgis.gui import QgsMapCanvas
         from .qgis_interface import QgisInterface
@@ -35,7 +35,7 @@ def get_qgis_app():
 
     if QGIS_APP is None:
         gui_flag = True  # All test will run qgis in gui mode
-        #noinspection PyPep8Naming
+        # noinspection PyPep8Naming
         QGIS_APP = QgsApplication(sys.argv, gui_flag)
         # Make sure QGIS_PREFIX_PATH is set in your env if needed!
         QGIS_APP.initQgis()
@@ -44,8 +44,8 @@ def get_qgis_app():
 
     global PARENT  # pylint: disable=W0603
     if PARENT is None:
-        #noinspection PyPep8Naming
-        PARENT = QtGui.QWidget()
+        # noinspection PyPep8Naming
+        PARENT = QtWidgets.QWidget()
 
     global CANVAS  # pylint: disable=W0603
     if CANVAS is None:
