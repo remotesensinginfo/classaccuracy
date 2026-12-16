@@ -10,12 +10,19 @@
 # ***************************************************************************/
 #
 #/***************************************************************************
-# *																		 *
-# *   This program is free software; you can redistribute it and/or modify  *
-# *   it under the terms of the GNU General Public License as published by  *
-# *   the Free Software Foundation; either version 2 of the License, or	 *
-# *   (at your option) any later version.								   *
-# *																		 *
+# *                                                                         *
+# *   Licensed under the Apache License, Version 2.0 (the "License");       *
+# *   you may not use this file except in compliance with the License.      *
+# *   You may obtain a copy of the License at                               *
+# *                                                                         *
+# *       http://www.apache.org/licenses/LICENSE-2.0                        *
+# *                                                                         *
+# *   Unless required by applicable law or agreed to in writing, software   *
+# *   distributed under the License is distributed on an "AS IS" BASIS,     *
+# *   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or       *
+# *   implied. See the License for the specific language governing          *
+# *   permissions and limitations under the License.                        *
+# *                                                                         *
 # ***************************************************************************/
 
 #################################################
@@ -30,7 +37,6 @@ LOCALES =
 
 # If locales are enabled, set the name of the lrelease binary on your system.
 LRELEASE = lrelease
-PYRCC = pyrcc6
 
 
 # translation
@@ -39,7 +45,9 @@ SOURCES = \
 	rsgisclassacc.py \
 	rsgisclassacc_dialog.py
 
-PLUGINNAME = ClassAccuracyMain
+# Name of the plugin folder in the package. plugins.qgis.org requires new
+# plugins to use a lowercase, PEP 8 compliant name.
+PLUGINNAME = classaccuracy
 
 PY_FILES = \
 	rsgisclassacc.py \
@@ -48,11 +56,9 @@ PY_FILES = \
 
 #UI_FILES =
 
-EXTRAS = icon.png metadata.txt
+EXTRAS = icon.png metadata.txt LICENSE
 
-COMPILED_RESOURCE_FILES = resources_rc.py
-
-PEP8EXCLUDE=pydev,resources_rc.py,conf.py,third_party,ui
+PEP8EXCLUDE=pydev,conf.py,third_party,ui
 
 
 #################################################
@@ -63,22 +69,21 @@ HELP = help/build/html
 
 PLUGIN_UPLOAD = $(CURDIR)/plugin_upload.py
 
-RESOURCE_SRC=$(shell grep '^ *<file' resources.qrc | sed 's@</file>@@g;s/.*>//g' | tr '\n' ' ')
+PLUGIN_VERSION := $(shell sed -n 's/^version=//p' metadata.txt)
+
+DIST = $(CURDIR)/../dist
+
+PACKAGE_ZIP = $(DIST)/$(PLUGINNAME)-$(PLUGIN_VERSION).zip
 
 # Linux default; override on macOS e.g. make deploy QGISDIR="Library/Application Support/QGIS/QGIS3/profiles/default"
 QGISDIR ?= .local/share/QGIS/QGIS3/profiles/default
 
-default: compile
-
-compile: $(COMPILED_RESOURCE_FILES)
-
-%_rc.py : %.qrc $(RESOURCE_SRC)
-	$(PYRCC) -o $*_rc.py $<
+default: package
 
 %.qm : %.ts
 	$(LRELEASE) $<
 
-test: compile transcompile
+test: transcompile
 	@echo
 	@echo "----------------------"
 	@echo "Regression Test Suite"
@@ -89,14 +94,13 @@ test: compile transcompile
 		QGIS_LOG_FILE=/dev/null \
 		python3 -m pytest -v test
 
-deploy: compile doc transcompile
+deploy: doc transcompile
 	@echo
 	@echo "------------------------------------------"
 	@echo "Deploying plugin to your QGIS profile."
 	@echo "------------------------------------------"
 	mkdir -p "$(HOME)/$(QGISDIR)/python/plugins/$(PLUGINNAME)"
 	cp -vf $(PY_FILES) "$(HOME)/$(QGISDIR)/python/plugins/$(PLUGINNAME)"
-	cp -vf $(COMPILED_RESOURCE_FILES) "$(HOME)/$(QGISDIR)/python/plugins/$(PLUGINNAME)"
 	cp -vf $(EXTRAS) "$(HOME)/$(QGISDIR)/python/plugins/$(PLUGINNAME)"
 	cp -vfr i18n "$(HOME)/$(QGISDIR)/python/plugins/$(PLUGINNAME)"
 	if [ -d "$(HELP)" ]; then cp -vfr $(HELP) "$(HOME)/$(QGISDIR)/python/plugins/$(PLUGINNAME)/help"; fi
@@ -120,32 +124,31 @@ derase:
 	@echo "-------------------------"
 	rm -Rf "$(HOME)/$(QGISDIR)/python/plugins/$(PLUGINNAME)"
 
-zip: deploy dclean
-	@echo
-	@echo "---------------------------"
-	@echo "Creating plugin zip bundle."
-	@echo "---------------------------"
-	rm -f $(PLUGINNAME).zip
-	cd "$(HOME)/$(QGISDIR)/python/plugins"; zip -9r $(CURDIR)/$(PLUGINNAME).zip $(PLUGINNAME)
-
-package: compile
-	# Create a zip package of the plugin named $(PLUGINNAME).zip.
-	# To use, pass a valid commit or tag as follows:
-	#   make package VERSION=main
+package:
+	# Build the zip to upload to plugins.qgis.org from the working tree:
+	# $(DIST)/$(PLUGINNAME)-<version>.zip, holding a single $(PLUGINNAME)/
+	# folder with only the files QGIS needs at runtime (no tests, build files,
+	# __pycache__ or hidden files).
 	@echo
 	@echo "------------------------------------"
-	@echo "Exporting plugin to zip package.	"
+	@echo "Creating plugin zip package."
 	@echo "------------------------------------"
-	rm -f $(PLUGINNAME).zip
-	git archive --prefix=$(PLUGINNAME)/ -o $(PLUGINNAME).zip $(VERSION)
-	echo "Created package: $(PLUGINNAME).zip"
+	rm -rf "$(DIST)/$(PLUGINNAME)" "$(PACKAGE_ZIP)"
+	mkdir -p "$(DIST)/$(PLUGINNAME)"
+	cp $(PY_FILES) $(EXTRAS) "$(DIST)/$(PLUGINNAME)"
+	cp ../README.md "$(DIST)/$(PLUGINNAME)"
+	cd "$(DIST)" && zip -9rX "$(PACKAGE_ZIP)" "$(PLUGINNAME)"
+	rm -rf "$(DIST)/$(PLUGINNAME)"
+	@echo "Created package: $(PACKAGE_ZIP)"
 
-upload: zip
+zip: package
+
+upload: package
 	@echo
 	@echo "-------------------------------------"
 	@echo "Uploading plugin to QGIS Plugin repo."
 	@echo "-------------------------------------"
-	python3 $(PLUGIN_UPLOAD) $(PLUGINNAME).zip
+	python3 $(PLUGIN_UPLOAD) "$(PACKAGE_ZIP)"
 
 transup:
 	@echo
@@ -173,9 +176,9 @@ transclean:
 clean:
 	@echo
 	@echo "------------------------------------"
-	@echo "Removing generated resource files"
+	@echo "Removing built plugin packages"
 	@echo "------------------------------------"
-	rm -f $(COMPILED_RESOURCE_FILES)
+	rm -rf "$(DIST)"
 
 doc:
 	@echo

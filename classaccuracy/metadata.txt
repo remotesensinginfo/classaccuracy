@@ -1,0 +1,29 @@
+# Plugin metadata for the QGIS plugin repository (plugins.qgis.org).
+# See https://docs.qgis.org/latest/en/docs/pyqgis_developer_cookbook/plugins/plugins.html
+
+[general]
+name=ClassAccuracy
+qgisMinimumVersion=3.28
+qgisMaximumVersion=4.99
+# Needed for Qt6 builds of QGIS 3, which refuse plugins without it; QGIS 4 ignores it.
+supportsQt6=True
+description=Manually review the accuracy of a classification
+about=Class Accuracy makes it easier to carry out an accuracy assessment of a remote sensing classification. It steps through the features of a vector layer of reference points or polygons one at a time, zooming the map canvas to each at a chosen scale so the classified class can be checked against imagery. The reference class is recorded in an output column and each feature is flagged as processed, so a review can be stopped and resumed later. Once the review is done the plugin calculates an error (confusion) matrix with overall accuracy, kappa, and user's and producer's accuracies, and exports it to a CSV file.
+version=2.1.0
+author=Pete Bunting
+email=pfb@aber.ac.uk
+
+changelog=
+    2.1.0 - Works with both QGIS 3 (3.28 or later) and QGIS 4. Now licensed under the Apache License 2.0. The plugin is now installed in a folder named classaccuracy; if you installed an earlier version manually (folder ClassAccuracyMain), remove it to avoid having two copies.
+    2.0 - Map scale can be picked from presets (including fit to feature) or typed as 1:N. Zooming handles layers in a different CRS to the map canvas. Features with no class value are skipped (and counted) in the error matrix. Edits are committed when the dialog is closed, and read-only layers are reported. Added unit tests.
+    1.1 - Updated for QGIS 4 (Qt6).
+
+tags=accuracy assessment,classification,validation,confusion matrix,error matrix,remote sensing,land cover
+
+homepage=https://github.com/remotesensinginfo/classaccuracy
+tracker=https://github.com/remotesensinginfo/classaccuracy/issues
+repository=https://github.com/remotesensinginfo/classaccuracy
+icon=icon.png
+
+experimental=False
+deprecated=False

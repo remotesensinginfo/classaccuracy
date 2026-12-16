@@ -52,7 +52,6 @@ class QgisInterface(QObject):
 
         self.destCrs = None
 
-    @pyqtSlot(list)
     def addLayers(self, layers):
         """Handle layers being added to the project so they show up in canvas."""
         current_layers = list(self.canvas.layers())

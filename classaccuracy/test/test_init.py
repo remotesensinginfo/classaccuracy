@@ -39,8 +39,11 @@ class TestInit(unittest.TestCase):
             'description',
             'version',
             'qgisMinimumVersion',
+            'author',
             'email',
-            'author']
+            'about',
+            'tracker',
+            'repository']
 
         file_path = os.path.abspath(os.path.join(
             os.path.dirname(__file__), os.pardir,
